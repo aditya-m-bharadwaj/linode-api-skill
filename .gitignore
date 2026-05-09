@@ -1,0 +1,18 @@
+# Never commit anything from the local secrets dir, even if a developer
+# accidentally moves it into the repo.
+.linode-api-skill/
+**/.linode-api-skill/
+*.token
+*.secret
+.env
+.env.*
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+
+# Local Claude harness config (operator-installed; not for VCS).
+.claude/settings.local.json
