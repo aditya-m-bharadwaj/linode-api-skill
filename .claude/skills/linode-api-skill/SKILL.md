@@ -87,6 +87,7 @@ linode-api-skill api GET /account
 # Mutating
 linode-api-skill api POST /linode/instances/12345/boot --yes
 linode-api-skill api PUT  /domains/9999/records/77 --data '{"target":"203.0.113.5"}' --yes
+linode-api-skill api POST /networking/ipv4/assign --data '{...}' --yes   # reassign existing IPs (see recipe below)
 
 # Destructive
 linode-api-skill api DELETE /volumes/4242 --yes --confirm-id 4242
@@ -262,6 +263,60 @@ linode-api-skill shutdown <label> --yes        # polls until status=offline
 # later
 linode-api-skill boot     <label> --yes        # polls until status=running
 ```
+
+### Operations that require the Linode to be powered off first
+
+Linode rejects these with a generic `400 Linode busy` (or similar) if the
+instance is running, mid-migration, or otherwise still settling. Always
+shut down first, wait for `status=offline`, *and* allow a short grace
+period after a recent resize before issuing them:
+
+- **Disk resize** (`POST /v4/linode/instances/{id}/disks/{disk_id}/resize`).
+  Even with `status=offline`, a recently-warm-resized instance can remain
+  busy with post-migration work for ~30–90 s. If you see `Linode busy`,
+  wait and retry.
+- **Add a new disk** (`POST /v4/linode/instances/{id}/disks`). Same
+  shutdown requirement.
+- **IPv4 reassignment / sharing** (`POST /v4/networking/ipv4/assign`,
+  `POST /v4/networking/ipv4/share`). All Linodes named in the assignment
+  list must be powered off first.
+
+If you receive a `Linode busy` error, do **not** keep retrying tightly —
+poll `linode-api-skill status <id>` or recent `/account/events` for the
+relevant `linode_resize` / `linode_migrate` event to reach
+`status=finished`, then proceed.
+
+### Swap IPs between two Linodes (mutating; both must be powered off)
+
+`POST /v4/networking/ipv4/assign` reassigns existing IPs amongst Linodes
+in the same region. It does **not** allocate new IPs (that would be
+`POST /v4/networking/ips`, which is billable). Both Linodes named in the
+assignments must be in the same region and powered off.
+
+```
+# 1. Confirm both are in the same region and shut them down.
+linode-api-skill shutdown <a> --yes
+linode-api-skill shutdown <b> --yes
+
+# 2. Capture current IPs.
+linode-api-skill api GET /networking/ips
+
+# 3. Swap (dry-run first):
+linode-api-skill api POST /v4/networking/ipv4/assign \
+    --data '{"region":"us-east","assignments":[
+              {"address":"<ipA>","linode_id":<id_b>},
+              {"address":"<ipB>","linode_id":<id_a>}]}' \
+    --yes --dry-run
+
+# 4. (confirm with user) execute, then verify:
+linode-api-skill api POST /v4/networking/ipv4/assign --data '...' --yes
+linode-api-skill api GET /networking/ips
+```
+
+Common pitfalls:
+- The endpoint is `/v4/networking/ipv4/assign`, **not** `/v4/networking/ips/assign`.
+- Sharing an IP across multiple Linodes uses `/v4/networking/ipv4/share`
+  with `{"linode_id": <primary>, "ips": ["<addr>", ...]}`.
 
 ### Create a NodeBalancer (billable)
 

@@ -661,7 +661,6 @@ _BILLABLE_EXACT = {
     ("POST", "/object-storage/keys"),
     ("POST", "/databases/postgresql/instances"),
     ("POST", "/databases/mysql/instances"),
-    ("POST", "/firewalls"),
     ("POST", "/domains"),
     ("POST", "/domains/{id}/records"),
     ("POST", "/images"),
@@ -670,8 +669,6 @@ _BILLABLE_EXACT = {
     ("POST", "/vpcs/{id}/subnets"),
     ("POST", "/networking/ips"),
     ("POST", "/networking/ipv6/ranges"),
-    ("POST", "/networking/ips/share"),
-    ("POST", "/networking/ips/assign"),
 }
 
 # Ops that are technically write but not destructive nor billable.
@@ -685,6 +682,16 @@ _MUTATING_EXACT = {
     ("POST", "/linode/instances/{id}/rescue"),
     ("PUT",  "/linode/instances/{id}"),
     ("PATCH", "/linode/instances/{id}"),
+    # Cloud Firewalls — free; canonical path is /networking/firewalls.
+    ("POST", "/networking/firewalls"),
+    # Reassigning or sharing an existing IPv4 address between Linodes does not
+    # allocate a new IP, so this is mutating, not billable. The canonical
+    # endpoints are /networking/ipv4/assign and /networking/ipv4/share — the
+    # earlier table keys "/networking/ips/assign" / "/networking/ips/share"
+    # never matched real requests and let them fall through to the (correct
+    # but less informative) default mutating classification.
+    ("POST", "/networking/ipv4/assign"),
+    ("POST", "/networking/ipv4/share"),
 }
 
 
@@ -1004,6 +1011,9 @@ def cmd_status(args: argparse.Namespace) -> int:
 def cmd_types(args: argparse.Namespace) -> int:
     token = _load_token()
     types = _paginate(token, "/linode/types")
+    if args.search:
+        s = args.search.lower()
+        types = [t for t in types if s in (t.get("id", "").lower() + " " + t.get("label", "").lower())]
     if args.json:
         print(json.dumps(types, indent=2, default=str))
         return 0
@@ -1444,7 +1454,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_status.add_argument("target")
     p_status.set_defaults(func=cmd_status)
 
-    sub.add_parser("types", help="List instance types and prices.").set_defaults(func=cmd_types)
+    p_types = sub.add_parser("types", help="List instance types and prices.")
+    p_types.add_argument("--search", help="Filter by id/label substring (case-insensitive).")
+    p_types.set_defaults(func=cmd_types)
+
     sub.add_parser("regions", help="List regions.").set_defaults(func=cmd_regions)
 
     p_img = sub.add_parser("images", help="List images.")

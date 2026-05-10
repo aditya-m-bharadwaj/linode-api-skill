@@ -127,6 +127,33 @@ class TestClassify(unittest.TestCase):
         cls, _flags, _why = lc.classify("DELETE", "/v4/linode/instances/12345")
         self.assertEqual(cls, "destructive")
 
+    def test_create_firewall_is_mutating_not_billable(self):
+        # Linode Cloud Firewalls are free; the canonical path is
+        # /networking/firewalls (not /firewalls).
+        cls, flags, _why = lc.classify("POST", "/v4/networking/firewalls")
+        self.assertEqual(cls, "mutating")
+        self.assertEqual(flags, ["--yes"])
+
+    def test_ipv4_assign_is_mutating(self):
+        # Reassigning existing IPs does not allocate new ones, so this is
+        # mutating (not billable). Caught during live testing — earlier
+        # table key was the never-matching "/networking/ips/assign".
+        cls, flags, _why = lc.classify("POST", "/v4/networking/ipv4/assign")
+        self.assertEqual(cls, "mutating")
+        self.assertEqual(flags, ["--yes"])
+
+    def test_ipv4_share_is_mutating(self):
+        cls, flags, _why = lc.classify("POST", "/v4/networking/ipv4/share")
+        self.assertEqual(cls, "mutating")
+        self.assertEqual(flags, ["--yes"])
+
+    def test_allocate_new_ipv4_is_still_billable(self):
+        # Allocating a NEW IPv4 (extra IP) IS billable. Make sure the
+        # firewalls/ipv4-assign cleanup didn't accidentally remove this.
+        cls, flags, _why = lc.classify("POST", "/v4/networking/ips")
+        self.assertEqual(cls, "billable")
+        self.assertIn("--i-understand-billing", flags)
+
 
 class TestPathValidation(unittest.TestCase):
     def test_rejects_traversal_dotdot(self):
