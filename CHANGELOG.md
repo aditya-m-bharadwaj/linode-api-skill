@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added — GitHub repo metadata
+
+- **`.github/workflows/ci.yml`** — CI matrix on push / PR / manual dispatch:
+  - 3 OS (`ubuntu-latest`, `macos-latest`, `windows-latest`) × Python 3.8–3.12 (macOS skips 3.8/3.9 because hosted runner images no longer ship them reliably; the project still supports those versions and Ubuntu covers them).
+  - Steps: byte-compile `bin/linode-api-skill`, run `python -m unittest discover tests`, smoke `linode-api-skill classify` on a read-tier and a destructive-tier path.
+  - Separate `shellcheck install.sh` job on Ubuntu (shellcheck ships in the runner image).
+- **`.github/ISSUE_TEMPLATE/`** — `bug_report.md`, `feature_request.md`, and `config.yml` (disables blank issues; surfaces contact links to the private security advisory page, `SECURITY.md`, and Discussions).
+- **`.github/DISCUSSION_TEMPLATE/`** — Q&A, Ideas, and Show & tell forms with version / platform fields and a redacted-tokens reminder.
+- **`.github/FUNDING.yml`** — GitHub Sponsors (`github: [aditya-m-bharadwaj]`); other funding-platform keys commented out as documentation.
+
 ### Added — project memory layer
 
 - **`docs/`** is now the project's in-repo *tracked* memory layer:
