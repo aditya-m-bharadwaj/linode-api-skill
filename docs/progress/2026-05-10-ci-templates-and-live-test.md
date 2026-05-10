@@ -81,3 +81,11 @@ Also from the same live run:
   - `22f57b6` — `fix(classify): correct firewall + ipv4 endpoint paths surfaced by live test`
 - Repo: <https://github.com/aditya-m-bharadwaj/linode-api-skill>
 - Concept note created in centralized vault: [[../../../../.claude/vault/zettel/concepts/cloud-resource-state-vs-event-completion]] (cross-project pattern surfaced during the live resize tests; lives outside the repo per the memory-layer split).
+
+## Addendum (post-initial-/save)
+
+- Committed this progress note as `2b9c12b` and pushed to `origin/main`.
+- **New feedback memory** in operator's auto-memory (`~/.claude/projects/-Users-aditya-Code-linode-api-skill/memory/feedback_commit_docs_with_code.md`): in this project, fold the progress note / ADR / SKILL update / CHANGELOG entry into the *same* commit (or commit batch) as the code change — don't land docs as a trailing commit. Operator confirmed this preference because the docs trailing the four code commits today (`f549ac2`, `bac2cc3`, `3875cab`, `22f57b6`) created a window where `git log` didn't reflect the rationale and `/resume` would have read a stale latest-progress-note. Going forward, code commits in this repo carry their own doc updates.
+- Memory index updated at `~/.claude/projects/-Users-aditya-Code-linode-api-skill/memory/MEMORY.md`.
+
+No new ADR or vault concept note was created in this addendum round. The cross-project concept note created earlier in the session ([[../../../../.claude/vault/zettel/concepts/cloud-resource-state-vs-event-completion]]) is the only vault-side artifact from this session.
