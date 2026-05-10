@@ -688,7 +688,18 @@ _MUTATING_EXACT = {
 }
 
 
+def _strip_v4(path: str) -> str:
+    # User-supplied paths copied from techdocs.akamai.com/linode-api/ include
+    # the `/v4` prefix. Internally we always pass un-prefixed paths because
+    # API_BASE already ends in `/v4`; the classifier table is keyed the same
+    # way. Strip it once at the boundaries (classifier + cmd_api request).
+    if path.startswith("/v4/") or path == "/v4":
+        return path[3:] or "/"
+    return path
+
+
 def _normalize_path(path: str) -> str:
+    path = _strip_v4(path)
     parts = path.split("/")
     norm: list[str] = []
     for p in parts:
@@ -1289,6 +1300,7 @@ def cmd_api(args: argparse.Namespace) -> int:
     if method not in {"GET", "POST", "PUT", "DELETE", "PATCH"}:
         raise CtlError(f"Unsupported HTTP method: {method!r}")
     _validate_path(args.path)
+    api_path = _strip_v4(args.path)
 
     cls, required, why = classify(method, args.path)
     missing = []
@@ -1341,9 +1353,9 @@ def cmd_api(args: argparse.Namespace) -> int:
     token = _load_token()
 
     if args.paginate and method == "GET":
-        result = _paginate(token, args.path, query=query, extra_headers=extra_headers or None)
+        result = _paginate(token, api_path, query=query, extra_headers=extra_headers or None)
     else:
-        result = _request(token, method, args.path, body=body, query=query,
+        result = _request(token, method, api_path, body=body, query=query,
                           extra_headers=extra_headers or None)
 
     if cls != "read":

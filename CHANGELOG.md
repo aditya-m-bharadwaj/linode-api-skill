@@ -4,6 +4,10 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- **Classifier and `api` gateway now accept paths with the documented `/v4` prefix.** The classifier table is keyed on un-prefixed paths (matching the internal `_request` callers, which rely on `API_BASE` already ending in `/v4`). Before this fix, a user (or AI) who typed a path copied verbatim from `techdocs.akamai.com/linode-api/` — e.g. `linode-api-skill classify POST /v4/linode/instances` or `linode-api-skill api POST /v4/linode/instances` — would (a) see the call mis-classified as plain `mutating` instead of `billable`, and (b) for the `api` gateway, get a 404 because the URL would resolve to `https://api.linode.com/v4/v4/...`. Both surfaces now strip the `/v4` prefix at the boundary via a shared `_strip_v4` helper. Internal named commands were unaffected because they pass un-prefixed paths. Caught by an installer smoke test.
+
 ### Added — GitHub repo metadata
 
 - **`.github/workflows/ci.yml`** — CI matrix on push / PR / manual dispatch:

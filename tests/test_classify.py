@@ -33,6 +33,21 @@ class TestNormalizePath(unittest.TestCase):
     def test_string_segments_preserved(self):
         self.assertEqual(lc._normalize_path("/domains/example.com"), "/domains/example.com")
 
+    def test_strips_v4_prefix(self):
+        # Paths copied from techdocs.akamai.com/linode-api/ include `/v4`.
+        # The classifier table is keyed without it, so _normalize_path must strip it.
+        self.assertEqual(lc._normalize_path("/v4/linode/instances"), "/linode/instances")
+        self.assertEqual(
+            lc._normalize_path("/v4/linode/instances/12345"),
+            "/linode/instances/{id}",
+        )
+
+    def test_does_not_strip_unrelated_prefix(self):
+        # Only the literal `/v4` prefix should be stripped — paths that merely
+        # contain `v4` elsewhere stay intact.
+        self.assertEqual(lc._normalize_path("/v40/foo"), "/v40/foo")
+        self.assertEqual(lc._normalize_path("/foo/v4/bar"), "/foo/v4/bar")
+
 
 class TestClassify(unittest.TestCase):
     def test_get_is_read(self):
@@ -95,6 +110,22 @@ class TestClassify(unittest.TestCase):
         cls, flags, _why = lc.classify("POST", "/linode/instances/77/resize")
         self.assertEqual(cls, "mutating")
         self.assertEqual(flags, ["--yes"])
+
+    def test_v4_prefix_create_instance_is_billable(self):
+        # User-typed paths copied from the public docs include `/v4`. Before
+        # the prefix-strip fix this fell through to `mutating`, missing the
+        # billable gate.
+        cls, flags, _why = lc.classify("POST", "/v4/linode/instances")
+        self.assertEqual(cls, "billable")
+        self.assertIn("--i-understand-billing", flags)
+
+    def test_v4_prefix_payments_is_financial(self):
+        cls, _flags, _why = lc.classify("POST", "/v4/account/payments")
+        self.assertEqual(cls, "financial")
+
+    def test_v4_prefix_delete_is_destructive(self):
+        cls, _flags, _why = lc.classify("DELETE", "/v4/linode/instances/12345")
+        self.assertEqual(cls, "destructive")
 
 
 class TestPathValidation(unittest.TestCase):
