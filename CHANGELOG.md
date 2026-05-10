@@ -2,6 +2,49 @@
 
 All notable changes are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Pre-1.0 releases (alpha / beta / rc) may include breaking changes between iterations; the public API is considered stable starting at `1.0.0`.
 
+## [Unreleased]
+
+### Added — project memory layer
+
+- **`docs/`** is now the project's in-repo *tracked* memory layer:
+  - `docs/progress/` — session-by-session progress notes (one file per session).
+  - `docs/decisions/` — ADR-style decision records, numbered monotonically.
+  - Templates (`docs/progress/TEMPLATE.md`, `docs/decisions/TEMPLATE.md`) for new entries.
+- Initial seed content:
+  - Progress note `2026-05-10-initial-alpha.md` capturing the alpha-shipping session.
+  - ADRs `0001`–`0008` covering: stdlib-only Python, the six-tier safety classifier, cross-platform token storage, AI-safe token entry via GUI dialog, the Prompted-By + Co-Authored-By trailer convention, the single-file CLI choice, SemVer with `-alpha.N`, and the warm + auto-disk-resize-OFF resize defaults.
+
+### Added — graphify integration
+
+- **Live code graph** at `graphify-out/` (in repo root, gitignored). Built with `graphify update .` (pure AST, no LLM cost). First pass: 219 nodes, 200 edges, 21 communities.
+- **Post-commit + post-checkout git hooks** that auto-rebuild the graph, installed by `graphify hook install`.
+- **PreToolUse Claude hook** at `.claude/settings.json` that reminds the AI to consult `graphify-out/GRAPH_REPORT.md` before reaching for `grep`/`find`. Installed by `graphify claude install`.
+- **`## graphify` section** appended to `CLAUDE.md` documenting how to query the graph (`graphify query`, `graphify path`, `graphify explain`).
+
+### Added — centralized Obsidian vault integration
+
+- The operator's centralized vault at `~/.claude/vault/` now hosts (per-operator, not tracked):
+  - `~/.claude/vault/graphify/linode-api-skill/` — copy of the latest graphify snapshot, accessible via the operator's Obsidian + MCP workflow.
+  - `~/.claude/vault/zettel/concepts/` — cross-project concept notes (operator-side, outlive any one project).
+- ADRs and progress notes still live **only** in `docs/` — they are not mirrored to the centralized vault.
+- Obsidian + MCP setup instructions in `docs/README.md` (open `~/.claude/vault/` as your single cross-project workspace; install the `iansinnott/obsidian-claude-code-mcp` plugin; wire the MCP server in `~/.claude/settings.json`).
+
+### Added — project-level slash commands
+
+- **`.claude/commands/resume.md`** — project-specific `/resume` that knows about this project's `docs/progress/`, `graphify-out/GRAPH_REPORT.md`, and `docs/decisions/` layout. Overrides the user-level command for this project; ships with the repo.
+- **`.claude/commands/save.md`** — project-specific `/save` that writes to `docs/progress/`, optionally creates an ADR for material decisions, and routes reusable concept notes to the centralized vault rather than `docs/`.
+
+### Added — Memory protocol section in `CLAUDE.md`
+
+- Binding for any AI agent working in this repo. Defines what `/resume` reads, what `/save` writes, and the split between in-repo `docs/` (canonical, tracked), in-repo `graphify-out/` (live, auto-regenerated, gitignored), and the centralized vault at `~/.claude/vault/` (operator-side, cross-project).
+- Note: the earlier "do not mirror to common vault" rule has been **softened**, not removed. ADRs and progress notes still stay project-local; graphify snapshots and concept notes legitimately live in the centralized vault.
+
+### Added — supporting changes
+
+- `docs/README.md` — human-facing index of the memory layer; explains the `docs/` ↔ `graphify-out/` ↔ `~/.claude/vault/` split and gives the Obsidian/MCP setup recipe.
+- `.gitignore` entries: `*.code-workspace`, `docs/.obsidian/` (per-operator vault config), `graphify-out/` (graphify intermediates).
+- README "Repository layout" + "Project memory" sections explaining the structure to first-time readers.
+
 ## [0.1.0-alpha.1] — 2026-05-10 — initial public alpha
 
 First public alpha. Cross-platform CLI for the entire [Linode API](https://techdocs.akamai.com/linode-api/), plus a [Claude](https://claude.com/claude-code) skill that drives it under explicit AI-safety constraints. The token never enters AI context; every mutation passes through a six-tier safety classifier; every mutation is recorded in a local audit log.

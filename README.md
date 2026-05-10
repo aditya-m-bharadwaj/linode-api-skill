@@ -210,22 +210,52 @@ See [SECURITY.md](SECURITY.md) for the full version. Short version: the tool def
 ```
 .
 ├── bin/linode-api-skill                          # the CLI (single Python file, stdlib only)
-├── tests/                                  # offline classifier + path-validation tests (unittest)
-├── install.sh                              # macOS/Linux installer (POSIX shell)
-├── install.ps1                             # Windows installer (PowerShell)
-├── .claude/skills/linode-api-skill/SKILL.md          # Claude skill for AI-driven use
-├── docs/settings.local.json.template       # harness deny-list template
+├── tests/                                        # offline classifier + path-validation tests (unittest)
+├── install.sh                                    # macOS/Linux installer (POSIX shell)
+├── install.ps1                                   # Windows installer (PowerShell)
+├── .claude/
+│   ├── skills/linode-api-skill/SKILL.md          # Claude skill for AI-driven use
+│   ├── commands/{resume,save}.md                 # project-level slash commands
+│   └── settings.json                             # PreToolUse hook (registered by `graphify claude install`)
+├── docs/                                         # project memory layer — tracked (see below)
+│   ├── README.md                                 # how the memory layer works
+│   ├── progress/                                 # session-by-session progress notes
+│   ├── decisions/                                # ADRs (numbered, append-only)
+│   └── settings.local.json.template              # harness deny-list template
+├── graphify-out/                                 # live code-structure graph — gitignored, auto-rebuilt
 ├── README.md
-├── AUTHORS.md                              # AI-authorship attribution + disclaimer
+├── AUTHORS.md                                    # AI-authorship attribution + disclaimer
 ├── CHANGELOG.md
-├── CLAUDE.md                               # project-level hard rules for any AI agent in this repo
+├── CLAUDE.md                                     # project-level hard rules for any AI agent in this repo
 ├── CONTRIBUTING.md
-├── SECURITY.md                             # threat model, hardening, vuln reporting
-├── LICENSE                                 # MIT
+├── SECURITY.md                                   # threat model, hardening, vuln reporting
+├── LICENSE                                       # MIT
 └── .gitignore
 ```
 
 The layout is deliberately flat — one Python file (`bin/linode-api-skill`), one skill, one installer per OS, plus the conventional set of project meta files. There is no `src/` package, no compile step, and no third-party runtime dependencies. `tests/` is offline and stdlib-only; run with `python3 -m unittest discover tests`.
+
+## Project memory
+
+The project memory is split by purpose:
+
+| Layer | Location | Tracked? | Contents |
+| --- | --- | --- | --- |
+| In-repo canonical | `docs/` | yes | ADRs (`docs/decisions/`), session progress notes (`docs/progress/`) |
+| Live code graph | `graphify-out/` (in repo root) | no — auto-regenerated | `GRAPH_REPORT.md`, `graph.json`, `graph.html`. Refreshed by the post-commit git hook (installed by `graphify hook install`) |
+| Operator's centralized vault | `~/.claude/vault/` | no — outside the repo | Cross-project graphify snapshots (`graphify/linode-api-skill/`) and concept notes (`zettel/concepts/`) for the operator's Obsidian + MCP workflow |
+
+The `/resume` Claude Code skill reads, in order: the most recent file in `docs/progress/` → `graphify-out/GRAPH_REPORT.md` → the 3 most recent ADRs. The `/save` skill appends new entries at end-of-session. Project-level versions of both commands live in [`.claude/commands/`](.claude/commands/) so they ship with the repo.
+
+To populate `graphify-out/` after a fresh clone:
+
+```sh
+graphify update .
+```
+
+(Install graphify with `uv tool install graphifyy` or `pipx install graphifyy`.) The post-commit hook keeps it fresh thereafter.
+
+To use Obsidian + MCP, open `~/.claude/vault/` as a single workspace across all your projects. Full setup in [`docs/README.md`](docs/README.md).
 
 ## Uninstall
 
